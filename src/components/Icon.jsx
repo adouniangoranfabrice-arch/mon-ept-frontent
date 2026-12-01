@@ -17,6 +17,7 @@ const PATHS = {
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   sun: "M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
   x: "M6 6l12 12M18 6L6 18",
+  printer: "M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z",
   download: "M12 3v12M7 10l5 5 5-5M4 21h16",
   upload: "M12 21V9M7 14l5-5 5 5M4 3h16",
   check: "M5 12l5 5L20 7",

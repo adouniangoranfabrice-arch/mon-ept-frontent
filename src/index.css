@@ -26,3 +26,154 @@ body {
   @apply w-full h-11 rounded-lg border border-line bg-white px-3 text-base sm:text-[15px] text-ink outline-none transition
     focus:border-accent focus:ring-4 focus:ring-accent/15;
 }
+
+/* ---------- Feuille de notes imprimable (A4 portrait) ---------- */
+.feuille-impression {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 7mm 9mm;
+  }
+  body {
+    background: #fff !important;
+  }
+  body > *:not(.feuille-impression) {
+    display: none !important;
+  }
+  .feuille-impression {
+    display: block;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8.5pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+.feuille-impression .fn-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8mm;
+}
+.feuille-impression .fn-ecole {
+  font-size: 11pt;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.feuille-impression .fn-ecole div + div {
+  font-size: 10pt;
+}
+.feuille-impression .fn-infos {
+  display: grid;
+  grid-template-columns: auto 52mm;
+  column-gap: 2mm;
+  row-gap: 0.8mm;
+  font-size: 8.5pt;
+}
+.feuille-impression .fn-infos dt {
+  text-align: right;
+}
+.feuille-impression .fn-infos dd {
+  margin: 0;
+  border-bottom: 1px dotted #000;
+  font-weight: 700;
+  min-height: 3.6mm;
+}
+.feuille-impression .fn-titre {
+  margin: 2mm 0 1.5mm;
+  text-align: center;
+  font-size: 12pt;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.feuille-impression table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.feuille-impression th,
+.feuille-impression td {
+  border: 0.6pt solid #000;
+  padding: 0 1mm;
+  height: 4.3mm;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.feuille-impression th {
+  font-size: 7pt;
+  padding: 0 0.5mm;
+  font-weight: 700;
+  text-align: center;
+}
+.feuille-impression th.fn-eval {
+  font-size: 5.5pt;
+  padding: 0 0.3mm;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+  white-space: normal;
+  line-height: 1.1;
+  height: 6mm;
+}
+.feuille-impression td {
+  font-size: 8pt;
+}
+.feuille-impression td.fn-c {
+  text-align: center;
+}
+.feuille-impression td.fn-num {
+  text-align: center;
+  font-size: 7pt;
+}
+.feuille-impression tr {
+  break-inside: avoid;
+}
+.feuille-impression .fn-page-suivante {
+  break-before: page;
+  page-break-before: always;
+}
+.feuille-impression thead {
+  display: table-header-group;
+}
+.feuille-impression td.fn-nom {
+  font-size: 7.5pt;
+  padding: 0 0.8mm;
+}
+/* Notes : jamais tronquées (pas de « … »), même dans des colonnes étroites */
+.feuille-impression td.fn-note {
+  text-align: center;
+  padding: 0;
+  text-overflow: clip;
+  letter-spacing: -0.02em;
+}
+.feuille-impression table.fn-serre td.fn-note {
+  font-size: 7pt;
+}
+.feuille-impression table.fn-tres-serre td.fn-note {
+  font-size: 6pt;
+  letter-spacing: -0.04em;
+}
+.feuille-impression table.fn-serre td.fn-nom,
+.feuille-impression table.fn-tres-serre td.fn-nom {
+  font-size: 6.8pt;
+}
+.feuille-impression table.fn-serre th,
+.feuille-impression table.fn-tres-serre th {
+  font-size: 6.5pt;
+}
+.feuille-impression table th.fn-eval {
+  font-size: 5.5pt;
+}
+/* Nom de la classe en bas à droite (position fixe = répété sur chaque page imprimée) */
+.feuille-impression .fn-pied {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  font-size: 10pt;
+  font-style: italic;
+}

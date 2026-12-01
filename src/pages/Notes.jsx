@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { useStore } from "../store/StoreContext.jsx";
+import { useAuth } from "../store/AuthContext.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { Button, Card, ConfirmDialog, EmptyState, ErrorBox, Field, IconButton, Modal, PageHeader } from "../components/ui.jsx";
 import Icon from "../components/Icon.jsx";
@@ -183,6 +185,178 @@ function SaisieNotes({ evaluation, eleves, notes, focusEleve, onCancel, onSaved 
   );
 }
 
+/* ---------- Feuille de notes imprimable ---------- */
+const CLE_OPTIONS_IMPRESSION = "feuille-notes-options";
+const NB_COLONNES_MIN = 10; // colonnes « Interrogations et devoirs » minimum, comme sur la feuille papier
+const ELEVES_PAR_PAGE = 48;
+// Intitulés abrégés pour les colonnes étroites : « Interrogation 1 » → « Interro 1 », « Devoir 2 » → « Dev. 2 »
+const libelleCourt = (l) => l.replace(/interrogation/i, "Interro").replace(/^devoir/i, "Dev.");
+// « 6e 1 » → « 6ème 1 » ; « 2nde A » et « Tle D » restent tels quels
+const nomClasseLong = (nom = "") => nom.replace(/^(\d)e\b/i, "$1ème");
+
+function lireOptionsImpression(utilisateur) {
+  let enregistre = {};
+  try {
+    enregistre = JSON.parse(localStorage.getItem(CLE_OPTIONS_IMPRESSION)) ?? {};
+  } catch { /* options absentes ou illisibles */ }
+  return {
+    etablissement: "COLLEGE PRIVE OBETON YOPOUGON",
+    matiere: "",
+    coefficient: "",
+    professeur: utilisateur?.nom ?? "",
+    avecNotes: true,
+    ...enregistre,
+  };
+}
+
+function OptionsImpression({ utilisateur, onCancel, onPrint }) {
+  const [form, setForm] = useState(() => lireOptionsImpression(utilisateur));
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const coefInvalide = form.coefficient !== "" && Number.isNaN(lireNote(form.coefficient));
+
+  const submit = (e) => {
+    e.preventDefault();
+    localStorage.setItem(CLE_OPTIONS_IMPRESSION, JSON.stringify(form));
+    onPrint(form);
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Établissement" htmlFor="p-eta">
+        <input id="p-eta" className="field" value={form.etablissement} onChange={set("etablissement")} />
+      </Field>
+      <div className="grid grid-cols-[1fr_7rem] gap-4">
+        <Field label="Matière" htmlFor="p-mat">
+          <input id="p-mat" className="field" value={form.matiere} onChange={set("matiere")} placeholder="Ex. Informatique" />
+        </Field>
+        <Field label="Coef" htmlFor="p-coef">
+          <input id="p-coef" className="field" inputMode="decimal" value={form.coefficient} onChange={set("coefficient")} placeholder="Ex. 2" />
+        </Field>
+      </div>
+      <Field label="Professeur" htmlFor="p-prof">
+        <input id="p-prof" className="field" value={form.professeur} onChange={set("professeur")} />
+      </Field>
+      <fieldset className="space-y-2">
+        <legend className="mb-1.5 text-sm font-semibold">Contenu</legend>
+        {[
+          [true, "Avec les notes saisies", "Notes, moyennes et rangs du trimestre"],
+          [false, "Feuille vierge", "Uniquement la liste des élèves, à remplir à la main"],
+        ].map(([valeur, titre, texte]) => (
+          <label key={titre} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${form.avecNotes === valeur ? "border-accent bg-accent/5" : "border-line"}`}>
+            <input type="radio" name="p-contenu" className="mt-1 accent-accent" checked={form.avecNotes === valeur} onChange={() => setForm((f) => ({ ...f, avecNotes: valeur }))} />
+            <span>
+              <span className="block text-[15px] font-semibold">{titre}</span>
+              <span className="block text-sm text-muted">{texte}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {coefInvalide && <ErrorBox message="Le coefficient doit être un nombre." />}
+      <p className="text-sm text-muted">
+        Pour obtenir un PDF, choisissez « Enregistrer au format PDF » comme imprimante.
+      </p>
+      <div className="flex justify-end gap-2 pt-1">
+        <Button variant="secondary" onClick={onCancel}>Annuler</Button>
+        <Button type="submit" icon="printer" disabled={coefInvalide}>Imprimer</Button>
+      </div>
+    </form>
+  );
+}
+
+function FeuilleDeNotes({ options, classe, trimestre, eleves, evaluations, noteDe, lignes, rang }) {
+  const { avecNotes } = options;
+  const coef = lireNote(options.coefficient);
+  const colonnes = avecNotes ? evaluations : [];
+  const nbColonnes = Math.max(colonnes.length, NB_COLONNES_MIN);
+  const vides = Array.from({ length: nbColonnes - colonnes.length });
+  const moyenneDe = Object.fromEntries(lignes.map((l) => [l.eleve.id, l.moyenne]));
+  // 48 élèves par page ; les pages suivantes ne reprennent que le tableau
+  const pages = [];
+  for (let i = 0; i < eleves.length; i += ELEVES_PAR_PAGE) pages.push(eleves.slice(i, i + ELEVES_PAR_PAGE));
+  // Beaucoup d'évaluations : colonnes plus étroites, chiffres plus petits pour que chaque note reste lisible
+  const taille = nbColonnes > 14 ? "fn-tres-serre" : nbColonnes > 10 ? "fn-serre" : "";
+  // Largeurs (mm) : matricule, nom, puis MOY, MOY x Cl., rang — réduites quand les évaluations sont nombreuses
+  const largeurs = nbColonnes > 10 ? [16, 50, 10, 13, 9] : [18.5, 55, 11, 16, 11];
+
+  const tableau = (groupe, debut) => (
+    <table className={taille}>
+      <colgroup>
+        {[7, ...largeurs.slice(0, 2)].map((l, i) => <col key={i} style={{ width: `${l}mm` }} />)}
+        {Array.from({ length: nbColonnes }).map((_, i) => <col key={`e${i}`} />)}
+        {largeurs.slice(2).map((l, i) => <col key={`f${i}`} style={{ width: `${l}mm` }} />)}
+      </colgroup>
+      <thead>
+        <tr>
+          <th rowSpan={2}>N°</th>
+          <th rowSpan={2}>MATRICULE</th>
+          <th rowSpan={2}>NOM ET PRENOMS</th>
+          <th colSpan={nbColonnes}>INTERROGATIONS ET DEVOIRS</th>
+          <th rowSpan={2}>MOY</th>
+          <th rowSpan={2}>MOY x Cl.</th>
+          <th rowSpan={2}>RANG</th>
+        </tr>
+        <tr>
+          {colonnes.map((v) => (
+            <th key={v.id} className="fn-eval">{libelleCourt(v.libelle)}<br />/{fmtNote(v.bareme)}</th>
+          ))}
+          {vides.map((_, i) => <th key={i} className="fn-eval" />)}
+        </tr>
+      </thead>
+      <tbody>
+        {groupe.map((e, i) => {
+          const m = avecNotes ? moyenneDe[e.id] : null;
+          return (
+            <tr key={e.id}>
+              <td className="fn-num">{debut + i + 1}</td>
+              <td className="fn-c">{e.matricule ?? ""}</td>
+              <td className="fn-nom">{e.nom_prenoms}</td>
+              {colonnes.map((v) => {
+                const n = noteDe(v.id, e.id);
+                return <td key={v.id} className="fn-note">{n == null ? "" : fmtNote(n)}</td>;
+              })}
+              {vides.map((_, j) => <td key={j} />)}
+              <td className="fn-c">{m == null ? "" : fmtNote(m)}</td>
+              <td className="fn-c">{m == null || coef == null || Number.isNaN(coef) ? "" : fmtNote(Math.round(m * coef * 100) / 100)}</td>
+              <td className="fn-c">{m == null ? "" : fmtRang(rang[e.id])}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+
+  return createPortal(
+    <div className="feuille-impression">
+      <div className="fn-entete">
+        <div className="fn-ecole">
+          <div>{options.etablissement}</div>
+          <div>Classe : {nomClasseLong(classe?.nom)}</div>
+          <div>Effectif : {eleves.length}</div>
+        </div>
+        <dl className="fn-infos">
+          <dt>Année scolaire</dt><dd>{ANNEE_SCOLAIRE}</dd>
+          <dt>Trimestre</dt><dd>{TRIMESTRES[trimestre]}</dd>
+          <dt>Matière</dt><dd>{options.matiere}</dd>
+          <dt>Coef</dt><dd>{options.coefficient}</dd>
+          <dt>Prof</dt><dd>{options.professeur}</dd>
+        </dl>
+      </div>
+
+      <h1 className="fn-titre">FEUILLE DE NOTES</h1>
+
+      {pages.map((groupe, p) => (
+        <div key={p} className={p > 0 ? "fn-page-suivante" : undefined}>
+          {tableau(groupe, p * ELEVES_PAR_PAGE)}
+        </div>
+      ))}
+
+      {/* Nom de la classe en bas à droite, répété sur chaque page */}
+      <div className="fn-pied">{nomClasseLong(classe?.nom)}</div>
+    </div>,
+    document.body
+  );
+}
+
 /* ---------- Page ---------- */
 export default function Notes({ goTo }) {
   const { data, remove } = useStore();
@@ -199,6 +373,24 @@ export default function Notes({ goTo }) {
   });
   const [state, setState] = useState({ mode: null, item: null, focus: null });
   const [recherche, setRecherche] = useState("");
+  const { utilisateur } = useAuth();
+  // Options de la feuille en cours d'impression (null = rien à imprimer)
+  const [impression, setImpression] = useState(null);
+  useEffect(() => {
+    if (!impression) return;
+    const titre = document.title;
+    // Nom proposé pour le PDF
+    document.title = `Feuille de notes - ${classes.find((c) => c.id === classeId)?.nom ?? ""} - ${TRIMESTRES[onglet] ?? ""}`;
+    const fin = () => setImpression(null);
+    window.addEventListener("afterprint", fin);
+    // Laisse le temps à la fenêtre d'options de se fermer et à la feuille d'être rendue
+    const t = setTimeout(() => window.print(), 350);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("afterprint", fin);
+      document.title = titre;
+    };
+  }, [impression]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => setState({ mode: null, item: null, focus: null });
 
   const classe = classes.find((c) => c.id === classeId);
@@ -279,9 +471,14 @@ export default function Notes({ goTo }) {
         subtitle={`${classe ? `${classe.nom} · ${eleves.length} élève(s) · ` : ""}Année scolaire ${ANNEE_SCOLAIRE}`}
         actions={
           trimestre && (
-            <Button icon="plus" disabled={!classe} onClick={() => setState({ mode: "evaluation", item: { classe_id: classeId, trimestre } })}>
-              Nouvelle évaluation
-            </Button>
+            <>
+              <Button variant="secondary" icon="printer" disabled={eleves.length === 0} onClick={() => setState({ mode: "imprimer", item: null })}>
+                Imprimer feuille de notes
+              </Button>
+              <Button icon="plus" disabled={!classe} onClick={() => setState({ mode: "evaluation", item: { classe_id: classeId, trimestre } })}>
+                Nouvelle évaluation
+              </Button>
+            </>
           )
         }
       />
@@ -480,6 +677,29 @@ export default function Notes({ goTo }) {
           />
         )}
       </Modal>
+
+      <Modal open={state.mode === "imprimer"} onClose={close} title={`Feuille de notes · ${classe?.nom ?? ""} · ${TRIMESTRES[trimestre] ?? ""}`} size="sm">
+        {state.mode === "imprimer" && (
+          <OptionsImpression
+            utilisateur={utilisateur}
+            onCancel={close}
+            onPrint={(options) => { close(); setImpression(options); }}
+          />
+        )}
+      </Modal>
+
+      {impression && trimestre && (
+        <FeuilleDeNotes
+          options={impression}
+          classe={classe}
+          trimestre={trimestre}
+          eleves={eleves}
+          evaluations={evaluations}
+          noteDe={noteDe}
+          lignes={lignes}
+          rang={rang}
+        />
+      )}
 
       <ConfirmDialog
         open={state.mode === "supprimer"}
