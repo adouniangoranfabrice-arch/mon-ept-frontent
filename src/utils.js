@@ -68,6 +68,38 @@ export const cleNom = (s) =>
 /* ---------- Notes et moyennes ---------- */
 export const TRIMESTRES = { 1: "1er trimestre", 2: "2e trimestre", 3: "3e trimestre" };
 
+/**
+ * Calendrier de l'année scolaire : { trimestre: [début, fin] } inclus, au format AAAA-MM-JJ.
+ * null = borne non fixée (le 1er trimestre court jusqu'à la veille du 2e).
+ * À garder identique à PERIODES dans backend/app/domain/entities/evaluation.py.
+ */
+export const ANNEE_SCOLAIRE = "2026-2027";
+export const PERIODES = {
+  1: [null, "2026-12-06"],
+  2: ["2026-12-07", "2027-03-12"],
+  3: ["2027-03-15", "2027-06-11"],
+};
+
+/** Trimestre (1, 2, 3) qui contient la date AAAA-MM-JJ, sinon null (vacances, hors année). */
+export const trimestreDe = (date) => {
+  if (!date) return null;
+  const t = Object.entries(PERIODES).find(([, [debut, fin]]) => (!debut || date >= debut) && (!fin || date <= fin));
+  return t ? Number(t[0]) : null;
+};
+
+/** « 2027-03-12 » → « vendredi 12 mars 2027 » */
+export const fmtDateLongue = (d) =>
+  new Date(d + "T00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+
+/** « Du lundi 07 décembre 2026 au vendredi 12 mars 2027 » ; « Avant le … » (début du trimestre suivant) si le début n'est pas fixé. */
+export const fmtPeriode = (t) => {
+  const [debut, fin] = PERIODES[t];
+  if (debut && fin) return `Du ${fmtDateLongue(debut)} au ${fmtDateLongue(fin)}`;
+  const suivant = PERIODES[t + 1]?.[0];
+  if (!debut) return suivant ? `Avant le ${fmtDateLongue(suivant)}` : `Jusqu'au ${fmtDateLongue(fin)}`;
+  return `À partir du ${fmtDateLongue(debut)}`;
+};
+
 /** Note affichée à la française : 12,5 */
 export const fmtNote = (n) => (n == null ? "—" : n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }));
 

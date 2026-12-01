@@ -4,7 +4,9 @@ import { useStore } from "../store/StoreContext.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { Button, Card, ConfirmDialog, EmptyState, ErrorBox, Field, IconButton, Modal, PageHeader } from "../components/ui.jsx";
 import Icon from "../components/Icon.jsx";
-import { TRIMESTRES, cleNom, fmtNote, lireNote, moyenne, moyenneSimple, parNiveau, rangs } from "../utils.js";
+import {
+  ANNEE_SCOLAIRE, PERIODES, TRIMESTRES, cleNom, fmtNote, fmtPeriode, lireNote, moyenne, moyenneSimple, parNiveau, rangs, trimestreDe,
+} from "../utils.js";
 
 const ONGLETS = [
   { id: "1", label: "1er trimestre", court: "T1" },
@@ -26,9 +28,23 @@ const tonMoyenne = (m) => (m == null ? "text-muted" : m < 10 ? "text-red-600" : 
 /* ---------- Créer / modifier une évaluation ---------- */
 function EvaluationForm({ initial, onCancel, onSaved }) {
   const { save } = useStore();
-  const [form, setForm] = useState({ libelle: "", date: aujourdhui(), bareme: 20, coefficient: 1, ...initial });
+  // Nouvelle évaluation : date du jour si elle tombe dans le trimestre choisi, sinon à remplir
+  const [form, setForm] = useState(() => {
+    const date = initial?.trimestre === trimestreDe(aujourdhui()) ? aujourdhui() : "";
+    return { libelle: "", date, bareme: 20, coefficient: 1, ...initial };
+  });
   const [error, setError] = useState(null);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  // Date et trimestre restent cohérents : une date choisit son trimestre ; un autre trimestre efface la date
+  const setDate = (e) => {
+    const date = e.target.value;
+    setForm((f) => ({ ...f, date, trimestre: trimestreDe(date) ?? f.trimestre }));
+  };
+  const setTrimestre = (e) => {
+    const trimestre = Number(e.target.value);
+    setForm((f) => ({ ...f, trimestre, date: trimestreDe(f.date) === trimestre ? f.date : "" }));
+  };
+  const [debut, fin] = PERIODES[form.trimestre] ?? [];
 
   const submit = async (e) => {
     e.preventDefault();
@@ -49,15 +65,20 @@ function EvaluationForm({ initial, onCancel, onSaved }) {
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Trimestre" htmlFor="v-tri">
-          <select id="v-tri" className="field" value={form.trimestre} onChange={set("trimestre")}>
+          <select id="v-tri" className="field" value={form.trimestre} onChange={setTrimestre}>
             {Object.entries(TRIMESTRES).map(([n, l]) => (
               <option key={n} value={n}>{l}</option>
             ))}
           </select>
         </Field>
         <Field label="Date" htmlFor="v-date">
-          <input id="v-date" type="date" className="field" value={form.date} onChange={set("date")} />
+          <input id="v-date" type="date" className="field" value={form.date} onChange={setDate} min={debut ?? undefined} max={fin ?? undefined} />
         </Field>
+        {PERIODES[form.trimestre] && (
+          <p className="col-span-2 -mt-2 text-sm text-muted">
+            {TRIMESTRES[form.trimestre]} : {fmtPeriode(form.trimestre).toLowerCase()}
+          </p>
+        )}
         <Field label="Barème (noté sur)" htmlFor="v-bar">
           <input id="v-bar" className="field" inputMode="decimal" value={form.bareme} onChange={set("bareme")} required />
         </Field>
@@ -170,8 +191,14 @@ export default function Notes({ goTo }) {
   const [classeId, setClasseId] = useState(
     () => classes.find((c) => data.eleves.some((e) => e.classe_id === c.id))?.id ?? classes[0]?.id ?? ""
   );
-  const [onglet, setOnglet] = useState("1");
+  // Ouvre sur le trimestre en cours (pendant les vacances : le suivant ; après l'année : le 3e)
+  const [onglet, setOnglet] = useState(() => {
+    const jour = aujourdhui();
+    const t = trimestreDe(jour) ?? [1, 2, 3].find((n) => PERIODES[n][0] && jour < PERIODES[n][0]) ?? 3;
+    return String(t);
+  });
   const [state, setState] = useState({ mode: null, item: null, focus: null });
+  const [recherche, setRecherche] = useState("");
   const close = () => setState({ mode: null, item: null, focus: null });
 
   const classe = classes.find((c) => c.id === classeId);
@@ -223,6 +250,10 @@ export default function Notes({ goTo }) {
   });
   const rang = rangs(lignes.map((l) => ({ id: l.eleve.id, valeur: l.moyenne })));
   const moyenneClasse = moyenneSimple(lignes.map((l) => l.moyenne));
+  // Recherche : masque des lignes sans changer rangs, numéros ni moyennes de la classe
+  const q = cleNom(recherche);
+  const lignesAffichees = lignes.map((l, i) => ({ ...l, num: i + 1 })).filter((l) => !q || cleNom(l.eleve.nom_prenoms).includes(q));
+  const nbColonnes = 3 + (trimestre ? evaluations.length : 3);
 
   const ouvrirSaisie = (evaluation, focus = null) => setState({ mode: "saisie", item: evaluation, focus });
   const notesDe = (evaluation) => Object.fromEntries(eleves.map((e) => [e.id, noteDe(evaluation.id, e.id)]));
@@ -234,8 +265,18 @@ export default function Notes({ goTo }) {
   return (
     <>
       <PageHeader
-        title="Notes"
-        subtitle={classe ? `${classe.nom} · ${eleves.length} élève(s)` : ""}
+        title={
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            Notes
+            {trimestre && (
+              <span className="inline-flex items-center gap-1.5 font-sans text-sm font-bold tracking-normal text-muted">
+                <Icon name="calendar" size={16} />
+                {TRIMESTRES[trimestre]} : {fmtPeriode(trimestre).toLowerCase()}
+              </span>
+            )}
+          </span>
+        }
+        subtitle={`${classe ? `${classe.nom} · ${eleves.length} élève(s) · ` : ""}Année scolaire ${ANNEE_SCOLAIRE}`}
         actions={
           trimestre && (
             <Button icon="plus" disabled={!classe} onClick={() => setState({ mode: "evaluation", item: { classe_id: classeId, trimestre } })}>
@@ -270,6 +311,32 @@ export default function Notes({ goTo }) {
             </button>
           ))}
         </div>
+        {eleves.length > 0 && (
+          <div className="relative sm:ml-auto sm:min-w-64">
+            <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <label className="sr-only" htmlFor="n-recherche">Rechercher un élève</label>
+            <input
+              id="n-recherche"
+              type="search"
+              className="field pl-9! pr-9!"
+              placeholder="Rechercher un élève…"
+              autoComplete="off"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setRecherche("")}
+            />
+            {recherche && (
+              <button
+                type="button"
+                onClick={() => setRecherche("")}
+                aria-label="Effacer la recherche"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
+              >
+                <Icon name="x" size={14} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {eleves.length === 0 ? (
@@ -317,10 +384,17 @@ export default function Notes({ goTo }) {
               </tr>
             </thead>
             <tbody>
-              {lignes.map(({ eleve: e, moyenne: m, parTrimestre }, i) => (
+              {lignesAffichees.length === 0 && (
+                <tr>
+                  <td colSpan={nbColonnes} className="border-b border-gray-100 px-3 py-6 text-center text-sm text-muted">
+                    Aucun élève ne correspond à « {recherche.trim()} ».
+                  </td>
+                </tr>
+              )}
+              {lignesAffichees.map(({ eleve: e, moyenne: m, parTrimestre, num }) => (
                 <tr key={e.id} className="group">
                   <td className={`${colNom} border-b border-gray-100 px-3 py-2 group-hover:bg-ground`}>
-                    <span className="mr-2 inline-block w-5 text-right text-xs tabular-nums text-muted">{i + 1}</span>
+                    <span className="mr-2 inline-block w-5 text-right text-xs tabular-nums text-muted">{num}</span>
                     {e.nom_prenoms}
                   </td>
                   {trimestre
