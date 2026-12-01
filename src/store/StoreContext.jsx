@@ -98,12 +98,26 @@ export function StoreProvider({ children }) {
     }
   }, []);
 
-  /** Inscrit une liste de noms dans une classe. Renvoie { ok, resultat: { ajoutes, ignores }, error } */
-  const importerEleves = useCallback(async (classe_id, noms) => {
+  /** Inscrit une liste de noms (et matricules) dans une classe ; complète le matricule des élèves déjà inscrits.
+   *  Renvoie { ok, resultat: { ajoutes, ignores, mis_a_jour }, error } */
+  const importerEleves = useCallback(async (classe_id, noms, matricules = []) => {
     try {
-      const resultat = await api.post("/eleves/import", { classe_id, noms });
-      setData((d) => ({ ...d, eleves: [...d.eleves, ...resultat.ajoutes] }));
+      const resultat = await api.post("/eleves/import", { classe_id, noms, matricules });
+      const maj = Object.fromEntries((resultat.mis_a_jour ?? []).map((e) => [e.id, e]));
+      setData((d) => ({ ...d, eleves: [...d.eleves.map((e) => maj[e.id] ?? e), ...resultat.ajoutes] }));
       return { ok: true, resultat };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }, []);
+
+  /** Enregistre les matricules de plusieurs élèves : [{ eleve_id, matricule }]. Renvoie { ok, modifies, error } */
+  const enregistrerMatricules = useCallback(async (saisies) => {
+    try {
+      const modifies = await api.put("/eleves/matricules", { matricules: saisies });
+      const maj = Object.fromEntries(modifies.map((e) => [e.id, e]));
+      setData((d) => ({ ...d, eleves: d.eleves.map((e) => maj[e.id] ?? e) }));
+      return { ok: true, modifies };
     } catch (e) {
       return { ok: false, error: e.message };
     }
@@ -141,8 +155,8 @@ export function StoreProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ data, stockage, save, remove, dependants, lireFichierEleves, importerEleves, enregistrerNotes, replaceAll, reset }),
-    [data, stockage, save, remove, dependants, lireFichierEleves, importerEleves, enregistrerNotes, replaceAll, reset]
+    () => ({ data, stockage, save, remove, dependants, lireFichierEleves, importerEleves, enregistrerMatricules, enregistrerNotes, replaceAll, reset }),
+    [data, stockage, save, remove, dependants, lireFichierEleves, importerEleves, enregistrerMatricules, enregistrerNotes, replaceAll, reset]
   );
 
   if (etat.statut === "chargement") {
