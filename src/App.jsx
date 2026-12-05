@@ -11,6 +11,7 @@ import Seances from "./pages/Seances.jsx";
 import Classes from "./pages/Classes.jsx";
 import Eleves from "./pages/Eleves.jsx";
 import Notes from "./pages/Notes.jsx";
+import Bavardages from "./pages/Bavardages.jsx";
 import Heures from "./pages/Heures.jsx";
 import Jours from "./pages/Jours.jsx";
 
@@ -92,6 +93,7 @@ const PAGES = [
   { id: "classes", label: "Classes", icon: "users", Comp: Classes },
   { id: "eleves", label: "Élèves", icon: "student", Comp: Eleves },
   { id: "notes", label: "Notes", icon: "grade", Comp: Notes },
+  { id: "bavardages", label: "Bavardages", court: "Bavard.", icon: "chat", Comp: Bavardages },
   { id: "heures", label: "Heures", icon: "clock", Comp: Heures },
   { id: "jours", label: "Jours", icon: "sun", Comp: Jours },
 ];
@@ -221,7 +223,7 @@ export default function App() {
       {/* Barre d'onglets en bas (mobile / tablette) */}
       <nav
         aria-label="Menu principal"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-8 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         {PAGES.map((p) => (
           <button

@@ -99,6 +99,24 @@ Page **Notes** : choisir la classe, puis le trimestre (1er, 2e, 3e) ou l'**Anné
 - Une évaluation notée ne peut pas changer de classe, ni avoir un barème inférieur à la meilleure note.
 - Supprimer une évaluation supprime ses notes ; un élève qui change de classe perd ses notes.
 
+## Bavardages
+
+Page **Bavardages** : choisir la classe, puis le trimestre ou l'**Année**.
+
+- **Pointer un cours** : choisir le jour (aujourd'hui ou un des derniers jours de cours), cocher les
+  élèves qui ont bavardé, enregistrer. Rouvrir le même jour permet de corriger le pointage.
+- Grille du trimestre : une colonne par **jour de cours** de la classe (jours où elle a une séance dans
+  l'emploi du temps, de la rentrée — `RENTREE` dans `src/utils.js` — à la fin du trimestre). Tous les
+  trimestres sont ouverts, même ceux qui n'ont pas encore commencé (dates à venir en plus clair).
+  Cocher une case enregistre aussitôt ; cliquer sur une date ouvre le pointage de ce cours.
+- Colonne **Total** : nombre de bavardages de l'élève sur le trimestre (orange, rouge à partir de 3).
+  L'onglet **Année** donne le total de chaque trimestre.
+- **Imprimer la feuille** : feuille du trimestre en A4 paysage (une croix par bavardage, total par élève),
+  avec trois contenus au choix — tous les jours de cours, seulement les jours avec bavardages, ou feuille
+  vierge à remplir en classe. Au-delà de 30 jours, la suite passe sur une feuille suivante. Depuis l'onglet
+  **Année** : récapitulatif par trimestre (A4 portrait). Établissement, matière et professeur sont
+  partagés avec la feuille de notes.
+
 ## Données
 
 Deux stockages possibles, choisis automatiquement :
@@ -114,7 +132,7 @@ http://localhost:8000/api/health indique le stockage utilisé.
 2. Relancez l'application (`lancer.bat`).
 3. Pour reprendre des données existantes, utilisez **Importer** avec un fichier exporté (.json).
 
-Collections : `jours`, `heures`, `classes`, `eleves`, `evaluations`, `notes`, `seances` (l'id de chaque élément est le `_id`).
+Collections : `jours`, `heures`, `classes`, `eleves`, `evaluations`, `notes`, `bavardages`, `seances` (l'id de chaque élément est le `_id`).
 Index : un seul cours par jour + heure (`uq_seance_creneau`), ordre des jours unique.
 Le fichier `backend/.env` contient votre mot de passe : il est exclu de git.
 
@@ -179,6 +197,7 @@ backend/
 │   │   ├── eleves/                 #    creer, modifier, supprimer, lister, voir + lire_fichier_eleves, importer_eleves
 │   │   ├── evaluations/            #    creer, modifier, supprimer, lister, voir
 │   │   ├── notes/                  #    enregistrer_notes
+│   │   ├── bavardages/             #    enregistrer_bavardages
 │   │   ├── seances/                #    creer_seance, modifier_seance, supprimer_seance, lister_seances, voir_seance
 │   │   └── emploi_du_temps/        #    lire_emploi_du_temps, importer_emploi_du_temps, reinitialiser_emploi_du_temps
 │   │

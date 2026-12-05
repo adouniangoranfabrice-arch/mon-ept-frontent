@@ -80,6 +80,15 @@ export const PERIODES = {
   3: ["2027-03-15", "2027-06-11"],
 };
 
+/** Rentrée scolaire : début des jours de cours affichés au 1er trimestre (dont le début n'est pas fixé ci-dessus). */
+export const RENTREE = "2026-09-01";
+
+/** Date du jour au format AAAA-MM-JJ (heure locale) */
+export const aujourdhui = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 /** Trimestre (1, 2, 3) qui contient la date AAAA-MM-JJ, sinon null (vacances, hors année). */
 export const trimestreDe = (date) => {
   if (!date) return null;

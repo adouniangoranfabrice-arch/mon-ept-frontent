@@ -8,8 +8,8 @@ const FK = { jours: "jour_id", heures: "heure_id", classes: "classe_id" };
 
 const isValidData = (d) => d && TABLES.every((t) => Array.isArray(d[t]));
 
-/** Complète les listes ajoutées au fil des versions (élèves, évaluations, notes). */
-const completer = (d) => ({ ...d, eleves: d.eleves ?? [], evaluations: d.evaluations ?? [], notes: d.notes ?? [] });
+/** Complète les listes ajoutées au fil des versions (élèves, évaluations, notes, bavardages). */
+const completer = (d) => ({ ...d, eleves: d.eleves ?? [], evaluations: d.evaluations ?? [], notes: d.notes ?? [], bavardages: d.bavardages ?? [] });
 
 const StoreContext = createContext(null);
 
@@ -47,7 +47,10 @@ export function StoreProvider({ children }) {
       setData((d) => {
         const next = { ...d, [table]: isNew ? [...d[table], item] : d[table].map((x) => (x.id === item.id ? item : x)) };
         const avant = !isNew && table === "eleves" && d.eleves.find((e) => e.id === item.id);
-        if (avant && avant.classe_id !== item.classe_id) next.notes = d.notes.filter((n) => n.eleve_id !== item.id);
+        if (avant && avant.classe_id !== item.classe_id) {
+          next.notes = d.notes.filter((n) => n.eleve_id !== item.id);
+          next.bavardages = d.bavardages.filter((b) => b.eleve_id !== item.id);
+        }
         return next;
       });
       return { ok: true, item, isNew };
@@ -69,8 +72,12 @@ export function StoreProvider({ children }) {
           next.eleves = d.eleves.filter((e) => e.classe_id !== id);
           next.evaluations = d.evaluations.filter((v) => v.classe_id !== id);
           next.notes = d.notes.filter((n) => !evals.has(n.evaluation_id));
+          next.bavardages = d.bavardages.filter((b) => b.classe_id !== id);
         }
-        if (table === "eleves") next.notes = d.notes.filter((n) => n.eleve_id !== id);
+        if (table === "eleves") {
+          next.notes = d.notes.filter((n) => n.eleve_id !== id);
+          next.bavardages = d.bavardages.filter((b) => b.eleve_id !== id);
+        }
         if (table === "evaluations") next.notes = d.notes.filter((n) => n.evaluation_id !== id);
         return next;
       });
@@ -134,6 +141,21 @@ export function StoreProvider({ children }) {
     }
   }, []);
 
+  /** Pointe les élèves qui ont bavardé pendant le cours d'une classe, tel jour (remplace le pointage de ce jour).
+   *  Renvoie { ok, bavardages, error } */
+  const enregistrerBavardages = useCallback(async (classe_id, date, eleve_ids) => {
+    try {
+      const bavardages = await api.put("/bavardages", { classe_id, date, eleve_ids });
+      setData((d) => ({
+        ...d,
+        bavardages: [...d.bavardages.filter((b) => b.classe_id !== classe_id || b.date !== date), ...bavardages],
+      }));
+      return { ok: true, bavardages };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }, []);
+
   /** Import d'une sauvegarde. Renvoie { ok, error } */
   const replaceAll = useCallback(async (d) => {
     if (!isValidData(d)) return { ok: false, error: "Fichier invalide." };
@@ -155,8 +177,8 @@ export function StoreProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ data, stockage, save, remove, dependants, lireFichierEleves, importerEleves, enregistrerMatricules, enregistrerNotes, replaceAll, reset }),
-    [data, stockage, save, remove, dependants, lireFichierEleves, importerEleves, enregistrerMatricules, enregistrerNotes, replaceAll, reset]
+    () => ({ data, stockage, save, remove, dependants, lireFichierEleves, importerEleves, enregistrerMatricules, enregistrerNotes, enregistrerBavardages, replaceAll, reset }),
+    [data, stockage, save, remove, dependants, lireFichierEleves, importerEleves, enregistrerMatricules, enregistrerNotes, enregistrerBavardages, replaceAll, reset]
   );
 
   if (etat.statut === "chargement") {
