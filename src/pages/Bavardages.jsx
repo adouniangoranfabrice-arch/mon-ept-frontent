@@ -313,7 +313,6 @@ function FeuilleBavardages({ options, classe, trimestre, eleves, colonnes, aBava
           {tableau(groupe)}
         </div>
       ))}
-      <div className="fn-pied">{nomClasseLong(classe?.nom)}</div>
     </div>,
     document.body
   );
