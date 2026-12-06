@@ -126,6 +126,9 @@ body {
 .feuille-impression td.fn-c {
   text-align: center;
 }
+.feuille-impression td.fn-moy {
+  font-weight: 700;
+}
 .feuille-impression td.fn-num {
   text-align: center;
   font-size: 7pt;

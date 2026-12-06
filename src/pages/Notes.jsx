@@ -206,6 +206,9 @@ function lireOptionsImpression(utilisateur) {
     professeur: utilisateur?.nom ?? "",
     avecNotes: true,
     ...enregistre,
+    // Ces questions sont reposées à chaque impression
+    avecMoyCoef: true,
+    avecRang: true,
   };
 }
 
@@ -251,7 +254,24 @@ function OptionsImpression({ utilisateur, onCancel, onPrint }) {
           </label>
         ))}
       </fieldset>
-      {coefInvalide && <ErrorBox message="Le coefficient doit être un nombre." />}
+      {form.avecNotes &&
+        [
+          ["avecMoyCoef", "Insérer la MOY x Cl. ?"],
+          ["avecRang", "Insérer le rang ?"],
+        ].map(([cle, question]) => (
+          <fieldset key={cle}>
+            <legend className="mb-1.5 text-sm font-semibold">{question}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {[[true, "Oui"], [false, "Non"]].map(([valeur, titre]) => (
+                <label key={titre} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${form[cle] === valeur ? "border-accent bg-accent/5" : "border-line"}`}>
+                  <input type="radio" name={`p-${cle}`} className="accent-accent" checked={form[cle] === valeur} onChange={() => setForm((f) => ({ ...f, [cle]: valeur }))} />
+                  <span className="text-[15px] font-semibold">{titre}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      {coefInvalide &&<ErrorBox message="Le coefficient doit être un nombre." />}
       <p className="text-sm text-muted">
         Pour obtenir un PDF, choisissez « Enregistrer au format PDF » comme imprimante.
       </p>
@@ -265,6 +285,8 @@ function OptionsImpression({ utilisateur, onCancel, onPrint }) {
 
 function FeuilleDeNotes({ options, classe, trimestre, eleves, evaluations, noteDe, lignes, rang }) {
   const { avecNotes } = options;
+  const avecRang = avecNotes && options.avecRang !== false;
+  const avecMoyCoef = avecNotes && options.avecMoyCoef !== false;
   const coef = lireNote(options.coefficient);
   const colonnes = avecNotes ? evaluations : [];
   const nbColonnes = Math.max(colonnes.length, NB_COLONNES_MIN);
@@ -315,9 +337,9 @@ function FeuilleDeNotes({ options, classe, trimestre, eleves, evaluations, noteD
                 return <td key={v.id} className="fn-note">{n == null ? "" : fmtNote(n)}</td>;
               })}
               {vides.map((_, j) => <td key={j} />)}
-              <td className="fn-c">{m == null ? "" : fmtNote(m)}</td>
-              <td className="fn-c">{m == null || coef == null || Number.isNaN(coef) ? "" : fmtNote(Math.round(m * coef * 100) / 100)}</td>
-              <td className="fn-c">{m == null ? "" : fmtRang(rang[e.id])}</td>
+              <td className="fn-c fn-moy">{m == null ? "" : fmtNote(m)}</td>
+              <td className="fn-c">{m == null || !avecMoyCoef || coef == null || Number.isNaN(coef) ? "" : fmtNote(Math.round(m * coef * 100) / 100)}</td>
+              <td className="fn-c">{m == null || !avecRang ? "" : fmtRang(rang[e.id])}</td>
             </tr>
           );
         })}
@@ -379,8 +401,9 @@ export default function Notes({ goTo }) {
   useEffect(() => {
     if (!impression) return;
     const titre = document.title;
-    // Nom proposé pour le PDF
-    document.title = `Feuille de notes - ${classes.find((c) => c.id === classeId)?.nom ?? ""} - ${TRIMESTRES[onglet] ?? ""}`;
+    // Nom proposé pour le PDF : feuille_note_1er_trimestre_6e_1
+    const morceau = (t = "") => t.trim().replace(/[\s/\\:*?"<>|]+/g, "_");
+    document.title = `feuille_note_${morceau(TRIMESTRES[onglet])}_${morceau(classes.find((c) => c.id === classeId)?.nom)}`;
     const fin = () => setImpression(null);
     window.addEventListener("afterprint", fin);
     // Laisse le temps à la fenêtre d'options de se fermer et à la feuille d'être rendue
