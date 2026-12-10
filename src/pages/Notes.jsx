@@ -379,6 +379,86 @@ function FeuilleDeNotes({ options, classe, trimestre, eleves, evaluations, noteD
   );
 }
 
+/* ---------- Version mobile : un cadre par élève, avec Précédent / Suivant ---------- */
+function FicheEleve({ ligne, position, nbAffiches, effectif, trimestre, evaluations, noteDe, rang, moyenneClasse, onSaisir, onPrecedent, onSuivant }) {
+  const { eleve: e, moyenne: m, parTrimestre, num } = ligne;
+  const ligneNote = "flex min-h-12 w-full items-center justify-between gap-3 border-b border-gray-100 px-4 py-2 text-left last:border-0";
+  return (
+    <div className="space-y-3">
+      <Card className="overflow-hidden">
+        {/* En-tête : numéro et nom de l'élève */}
+        <div className="flex items-start gap-3 border-b border-line px-4 py-3">
+          <span className="mt-0.5 inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-ground px-1.5 text-xs font-semibold tabular-nums text-muted">
+            {num}
+          </span>
+          <h2 className="min-w-0 flex-1 text-base font-semibold leading-snug">{e.nom_prenoms}</h2>
+        </div>
+
+        {/* Notes du trimestre (touchez une note pour la saisir) ou moyennes des trimestres */}
+        <div>
+          {trimestre
+            ? evaluations.map((v) => {
+                const n = noteDe(v.id, e.id);
+                return (
+                  <button key={v.id} type="button" onClick={() => onSaisir(v, e.id)} className={`${ligneNote} active:bg-accent/10`} aria-label={`Note de ${e.nom_prenoms} en ${v.libelle}`}>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-medium">{v.libelle}</span>
+                      <span className="block text-xs text-muted">
+                        /{fmtNote(v.bareme)}
+                        {v.coefficient !== 1 && ` · coef ${fmtNote(v.coefficient)}`}
+                        {v.date && ` · ${fmtDate(v.date)}`}
+                      </span>
+                    </span>
+                    <span className={`shrink-0 text-lg font-semibold tabular-nums ${n == null ? "text-gray-300" : n / v.bareme < 0.5 ? "text-red-600" : ""}`}>
+                      {fmtNote(n)}
+                    </span>
+                  </button>
+                );
+              })
+            : parTrimestre.map((mt, t) => (
+                <div key={t} className={ligneNote}>
+                  <span className="text-[15px] font-medium">{TRIMESTRES[t + 1]}</span>
+                  <span className={`text-lg font-semibold tabular-nums ${tonMoyenne(mt)}`}>{fmtNote(mt)}</span>
+                </div>
+              ))}
+        </div>
+
+        {/* Moyenne et rang */}
+        <div className="grid grid-cols-2 border-t border-line bg-ground/60">
+          <div className="border-r border-line px-4 py-3 text-center">
+            <div className="text-xs font-semibold text-muted">{trimestre ? "MOYENNE /20" : "MOY. ANNUELLE"}</div>
+            <div className={`text-2xl font-bold tabular-nums ${tonMoyenne(m)}`}>{fmtNote(m)}</div>
+          </div>
+          <div className="px-4 py-3 text-center">
+            <div className="text-xs font-semibold text-muted">RANG</div>
+            <div className="text-2xl font-bold tabular-nums">
+              {fmtRang(rang[e.id])}
+              {rang[e.id] != null && <span className="text-sm font-medium text-muted"> / {effectif}</span>}
+            </div>
+          </div>
+        </div>
+        <p className="border-t border-line px-4 py-2 text-center text-xs text-muted">
+          Moyenne de la classe : <span className={`font-semibold ${tonMoyenne(moyenneClasse)}`}>{fmtNote(moyenneClasse)}</span>
+        </p>
+      </Card>
+
+      {/* Navigation entre les élèves */}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <Button variant="secondary" icon="chevron-left" disabled={position === 0} onClick={onPrecedent}>
+          Précédent
+        </Button>
+        <span className="px-1 text-sm tabular-nums text-muted">
+          {position + 1} / {nbAffiches}
+        </span>
+        <Button variant="secondary" disabled={position >= nbAffiches - 1} onClick={onSuivant}>
+          Suivant
+          <Icon name="chevron-right" size={16} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Page ---------- */
 export default function Notes({ goTo }) {
   const { data, remove } = useStore();
@@ -395,6 +475,7 @@ export default function Notes({ goTo }) {
   });
   const [state, setState] = useState({ mode: null, item: null, focus: null });
   const [recherche, setRecherche] = useState("");
+  const [position, setPosition] = useState(0); // élève affiché sur mobile (parmi les élèves affichés)
   const { utilisateur } = useAuth();
   // Options de la feuille en cours d'impression (null = rien à imprimer)
   const [impression, setImpression] = useState(null);
@@ -469,6 +550,12 @@ export default function Notes({ goTo }) {
   const q = cleNom(recherche);
   const lignesAffichees = lignes.map((l, i) => ({ ...l, num: i + 1 })).filter((l) => !q || cleNom(l.eleve.nom_prenoms).includes(q));
   const nbColonnes = 3 + (trimestre ? evaluations.length : 3);
+  // Mobile : position ramenée dans la liste (après une recherche ou un changement de classe)
+  const positionFiche = Math.max(0, Math.min(position, lignesAffichees.length - 1));
+  const allerA = (p) => {
+    setPosition(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const ouvrirSaisie = (evaluation, focus = null) => setState({ mode: "saisie", item: evaluation, focus });
   const notesDe = (evaluation) => Object.fromEntries(eleves.map((e) => [e.id, noteDe(evaluation.id, e.id)]));
@@ -508,7 +595,15 @@ export default function Notes({ goTo }) {
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="sr-only" htmlFor="n-classe">Classe</label>
-        <select id="n-classe" className="field sm:w-auto! sm:min-w-44" value={classeId} onChange={(e) => setClasseId(e.target.value)}>
+        <select
+          id="n-classe"
+          className="field sm:w-auto! sm:min-w-44"
+          value={classeId}
+          onChange={(e) => {
+            setClasseId(e.target.value);
+            setPosition(0);
+          }}
+        >
           {classes.map((c) => (
             <option key={c.id} value={c.id}>{c.nom}</option>
           ))}
@@ -542,7 +637,10 @@ export default function Notes({ goTo }) {
               placeholder="Rechercher un élève…"
               autoComplete="off"
               value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
+              onChange={(e) => {
+                setRecherche(e.target.value);
+                setPosition(0);
+              }}
               onKeyDown={(e) => e.key === "Escape" && setRecherche("")}
             />
             {recherche && (
@@ -574,7 +672,31 @@ export default function Notes({ goTo }) {
           action={<Button icon="plus" onClick={() => setState({ mode: "evaluation", item: { classe_id: classeId, trimestre } })}>Créer une évaluation</Button>}
         />
       ) : (
-        <Card className="overflow-x-auto">
+        <>
+        {/* Mobile : un élève à la fois */}
+        <div className="sm:hidden">
+          {lignesAffichees.length === 0 ? (
+            <Card className="px-4 py-6 text-center text-sm text-muted">Aucun élève ne correspond à « {recherche.trim()} ».</Card>
+          ) : (
+            <FicheEleve
+              ligne={lignesAffichees[positionFiche]}
+              position={positionFiche}
+              nbAffiches={lignesAffichees.length}
+              effectif={eleves.length}
+              trimestre={trimestre}
+              evaluations={evaluations}
+              noteDe={noteDe}
+              rang={rang}
+              moyenneClasse={moyenneClasse}
+              onSaisir={ouvrirSaisie}
+              onPrecedent={() => allerA(positionFiche - 1)}
+              onSuivant={() => allerA(positionFiche + 1)}
+            />
+          )}
+        </div>
+
+        {/* Tablette et ordinateur : le tableau complet */}
+        <Card className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-max border-separate border-spacing-0 text-[15px]">
             <thead>
               <tr>
@@ -661,6 +783,7 @@ export default function Notes({ goTo }) {
             </tfoot>
           </table>
         </Card>
+        </>
       )}
 
       {trimestre && evaluations.length > 0 && eleves.length > 0 && (
