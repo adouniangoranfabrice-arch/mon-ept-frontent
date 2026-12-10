@@ -5,8 +5,8 @@ import Icon from "./Icon.jsx";
 /* ---------- Boutons ---------- */
 const VARIANTS = {
   primary: "bg-accent text-white hover:bg-accent-dark",
-  secondary: "bg-white text-ink border border-line hover:bg-ground",
-  danger: "bg-red-600 text-white hover:bg-red-700",
+  secondary: "bg-surface text-ink border border-line hover:bg-ground",
+  danger: "bg-danger text-white hover:bg-danger/90",
   ghost: "text-muted hover:bg-ground hover:text-ink",
 };
 
@@ -56,7 +56,7 @@ export function PageHeader({ title, subtitle, actions }) {
 }
 
 export function Card({ className = "", children }) {
-  return <div className={`rounded-2xl border border-line bg-white ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-line bg-surface ${className}`}>{children}</div>;
 }
 
 /* ---------- Champs ---------- */
@@ -108,7 +108,7 @@ export function Switch({ checked, onChange, label }) {
       <motion.span
         layout
         transition={{ type: "spring", stiffness: 500, damping: 32 }}
-        className={`h-5 w-5 rounded-full bg-white shadow ${checked ? "ml-6" : "ml-1"}`}
+        className={`h-5 w-5 rounded-full bg-surface shadow ${checked ? "ml-6" : "ml-1"}`}
       />
     </button>
   );
@@ -141,7 +141,7 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -156,7 +156,7 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className={`flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl ${widths[size]}`}
+            className={`flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-surface shadow-2xl sm:rounded-2xl ${widths[size]}`}
           >
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <h2 className="font-display text-lg font-bold">{title}</h2>
@@ -203,7 +203,7 @@ export function EmptyState({ icon = "list", title, text, action }) {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center"
+      className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-300 bg-surface px-6 py-14 text-center"
     >
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ground text-muted">
         <Icon name={icon} size={22} />

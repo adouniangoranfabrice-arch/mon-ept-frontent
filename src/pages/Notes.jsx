@@ -165,7 +165,7 @@ function SaisieNotes({ evaluation, eleves, notes, focusEleve, onCancel, onSaved 
                 onChange={(ev) => setValeurs((v) => ({ ...v, [e.id]: ev.target.value }))}
                 onKeyDown={suivant(i)}
                 onFocus={(ev) => ev.target.select()}
-                className={`h-10 w-20 shrink-0 rounded-lg border bg-white px-2 text-center text-base tabular-nums outline-none transition focus:ring-4 sm:text-[15px] ${
+                className={`h-10 w-20 shrink-0 rounded-lg border bg-surface px-2 text-center text-base tabular-nums outline-none transition focus:ring-4 sm:text-[15px] ${
                   err ? "border-red-400 focus:ring-red-100" : "border-line focus:border-accent focus:ring-accent/15"
                 }`}
               />
@@ -559,8 +559,8 @@ export default function Notes({ goTo }) {
   const notesDe = (evaluation) => Object.fromEntries(eleves.map((e) => [e.id, noteDe(evaluation.id, e.id)]));
   const nbNotes = (evaluation) => data.notes.filter((n) => n.evaluation_id === evaluation?.id).length;
 
-  const th = "sticky top-0 bg-white px-3 py-2 text-left text-xs font-semibold text-muted";
-  const colNom = "sticky left-0 z-10 bg-white";
+  const th = "sticky top-0 bg-surface px-3 py-2 text-left text-xs font-semibold text-muted";
+  const colNom = "sticky left-0 z-10 bg-surface";
 
   return (
     <>
@@ -606,7 +606,7 @@ export default function Notes({ goTo }) {
             <option key={c.id} value={c.id}>{c.nom}</option>
           ))}
         </select>
-        <div role="tablist" aria-label="Période" className="grid grid-cols-4 gap-1 rounded-xl bg-white p-1 ring-1 ring-line sm:inline-grid">
+        <div role="tablist" aria-label="Période" className="grid grid-cols-4 gap-1 rounded-xl bg-surface p-1 ring-1 ring-line sm:inline-grid">
           {ONGLETS.map((o) => (
             <button
               key={o.id}
@@ -614,7 +614,7 @@ export default function Notes({ goTo }) {
               role="tab"
               aria-selected={onglet === o.id}
               onClick={() => setOnglet(o.id)}
-              className={`relative rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${onglet === o.id ? "text-white" : "text-muted hover:text-ink"}`}
+              className={`relative rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${onglet === o.id ? "text-ground" : "text-muted hover:text-ink"}`}
             >
               {onglet === o.id && <motion.span layoutId="onglet-notes" className="absolute inset-0 rounded-lg bg-ink" transition={{ type: "spring", stiffness: 450, damping: 35 }} />}
               <span className="relative">

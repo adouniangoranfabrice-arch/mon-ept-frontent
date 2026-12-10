@@ -9,6 +9,42 @@
   --color-ground: #f5f6f8;
   --color-accent: #3b5bdb;
   --color-accent-dark: #2b44a8;
+  --color-surface: #ffffff; /* cartes, champs, fenêtres */
+  --color-nav: #16181d; /* menu latéral et en-tête mobile (toujours sombres) */
+  --color-danger: #dc2626; /* boutons rouges, texte blanc dessus */
+}
+
+/* Variante dark: pilotée par la classe .dark sur <html> (voir src/store/theme.js) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Thème sombre ----------
+   On redéfinit les couleurs utilisées par les classes Tailwind (bg-surface, text-ink, border-line,
+   gray-*, amber-*, red-*…) : toute l'application bascule sans toucher aux composants. */
+:root.dark {
+  color-scheme: dark;
+  --color-ink: #e7e9ee;
+  --color-muted: #9aa1b1;
+  --color-line: #2a2e38;
+  --color-ground: #0e1014;
+  --color-surface: #171a21;
+  --color-nav: #0a0b0e;
+  --color-accent: #5a78f5;
+  --color-accent-dark: #4864e6;
+  --color-gray-100: #22262f;
+  --color-gray-200: #2c303a;
+  --color-gray-300: #4b5160;
+  --color-gray-400: #6b7282;
+  --color-gray-500: #8b92a2;
+  --color-amber-50: #2e2410;
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+  --color-red-50: #33161a;
+  --color-red-100: #4a1d22;
+  --color-red-400: #f87171;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-emerald-700: #34d399;
+  --color-blue-50: #0e1014;
 }
 
 html,
@@ -23,7 +59,7 @@ body {
 
 /* Champs de formulaire homogènes */
 .field {
-  @apply w-full h-11 rounded-lg border border-line bg-white px-3 text-base sm:text-[15px] text-ink outline-none transition
+  @apply w-full h-11 rounded-lg border border-line bg-surface px-3 text-base sm:text-[15px] text-ink outline-none transition
     focus:border-accent focus:ring-4 focus:ring-accent/15;
 }
 

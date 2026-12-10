@@ -6,6 +6,7 @@ import { useToast } from "./components/Toast.jsx";
 import { ConfirmDialog, Modal } from "./components/ui.jsx";
 import Icon from "./components/Icon.jsx";
 import Logo from "./components/Logo.jsx";
+import { BoutonTheme, ChoixTheme } from "./components/ChoixTheme.jsx";
 import Semaine from "./pages/Semaine.jsx";
 import Seances from "./pages/Seances.jsx";
 import Classes from "./pages/Classes.jsx";
@@ -41,13 +42,13 @@ function Utilisateur({ variant = "sombre", onAction }) {
     deconnecter();
   };
   return (
-    <div className={sombre ? "mt-auto flex items-center gap-3 border-t border-white/10 px-3 pt-4" : "mb-4 flex items-center gap-3 rounded-xl bg-ground p-3"}>
-      <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${sombre ? "bg-white/10 text-white" : "bg-white text-ink"}`}>
+    <div className={sombre ? "mt-3 flex items-center gap-3 border-t border-white/10 px-3 pt-4" : "mb-4 flex items-center gap-3 rounded-xl bg-ground p-3"}>
+      <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${sombre ? "bg-white/10 text-white" : "bg-surface text-ink"}`}>
         <Icon name="user" size={17} />
       </span>
       <div className="min-w-0 flex-1">
         <div className={`truncate text-sm font-semibold ${sombre ? "text-white" : "text-ink"}`}>{utilisateur.nom}</div>
-        <div className={`truncate text-xs ${sombre ? "text-gray-500" : "text-muted"}`}>{utilisateur.role}</div>
+        <div className={`truncate text-xs ${sombre ? "text-white/45" : "text-muted"}`}>{utilisateur.role}</div>
       </div>
       <button
         type="button"
@@ -55,7 +56,7 @@ function Utilisateur({ variant = "sombre", onAction }) {
         aria-label="Se déconnecter"
         title="Se déconnecter"
         className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
-          sombre ? "text-gray-400 hover:bg-white/10 hover:text-white" : "text-muted hover:bg-white hover:text-red-600"
+          sombre ? "text-white/55 hover:bg-white/10 hover:text-white" : "text-muted hover:bg-surface hover:text-red-600"
         }`}
       >
         <Icon name="logout" size={17} />
@@ -133,12 +134,12 @@ function Sauvegarde({ variant = "sombre", onAction }) {
 
   const sombre = variant === "sombre";
   const btn = sombre
-    ? "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-400 transition hover:bg-white/5 hover:text-white"
+    ? "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-white/55 transition hover:bg-white/5 hover:text-white"
     : "flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-[15px] font-medium text-ink transition hover:bg-ground active:bg-ground";
 
   return (
     <div className={sombre ? "mt-auto border-t border-white/10 pt-4" : "-mx-2 space-y-1"}>
-      {sombre && <div className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-gray-500">SAUVEGARDE</div>}
+      {sombre && <div className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-white/45">SAUVEGARDE</div>}
       <button type="button" className={btn} onClick={exporter}><Icon name="download" size={sombre ? 16 : 18} />Exporter (.json)</button>
       <button type="button" className={btn} onClick={() => fileRef.current?.click()}><Icon name="upload" size={sombre ? 16 : 18} />Importer</button>
       <button type="button" className={`${btn} ${sombre ? "" : "text-red-600!"}`} onClick={() => setConfirmReset(true)}><Icon name="refresh" size={sombre ? 16 : 18} />Réinitialiser</button>
@@ -173,10 +174,10 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       {/* Menu latéral (ordinateur) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-1 bg-ink p-5 text-gray-300 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-1 bg-nav p-5 text-white/70 lg:flex">
         <div className="mb-6 px-3">
           <Logo size={34} className="text-xl text-white" />
-          <StatutConnexion className="mt-2 text-gray-400" />
+          <StatutConnexion className="mt-2 text-white/55" />
         </div>
         <nav aria-label="Menu principal" className="flex flex-col gap-1">
           {PAGES.map((p) => (
@@ -204,12 +205,15 @@ export default function App() {
           ))}
         </nav>
         {/* <Sauvegarde /> */}
+        <ChoixTheme variant="sombre" className="mt-auto" />
         <Utilisateur />
       </aside>
 
       {/* En-tête (mobile / tablette) */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-ink px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-gray-300 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-nav px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white/70 lg:hidden">
         <Logo size={30} className="text-lg text-white" />
+        <div className="flex items-center gap-1">
+        <BoutonTheme className="hover:bg-white/10 hover:text-white" />
         <button
           type="button"
           onClick={() => setMenuSauvegarde(true)}
@@ -218,12 +222,13 @@ export default function App() {
           <Icon name="user" size={16} />
           Compte
         </button>
+        </div>
       </header>
 
       {/* Barre d'onglets en bas (mobile / tablette) */}
       <nav
         aria-label="Menu principal"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-8 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-8 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         {PAGES.map((p) => (
           <button
@@ -247,6 +252,10 @@ export default function App() {
       <Modal open={menuSauvegarde} onClose={() => setMenuSauvegarde(false)} title="Compte" size="sm">
         <Utilisateur variant="clair" onAction={() => setMenuSauvegarde(false)} />
         <StatutConnexion className="mb-4 text-muted" />
+        <div className="mb-4">
+          <div className="mb-1.5 text-sm font-semibold">Thème</div>
+          <ChoixTheme />
+        </div>
         <Sauvegarde variant="clair" onAction={() => setMenuSauvegarde(false)} />
       </Modal>
 

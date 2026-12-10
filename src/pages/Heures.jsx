@@ -75,7 +75,7 @@ export default function Heures() {
           <ul className="space-y-3 md:hidden">
             <AnimatePresence initial={false}>
               {heures.map((h) => (
-                <motion.li key={h.id} layout {...listItem} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
+                <motion.li key={h.id} layout {...listItem} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ground font-display text-sm font-bold">{h.code}</span>
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold tabular-nums">{h.heure_debut} – {h.heure_fin}</div>

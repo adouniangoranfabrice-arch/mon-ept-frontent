@@ -129,12 +129,12 @@ export default function Semaine({ goTo }) {
                 aria-selected={actif}
                 onClick={() => setJourChoisi(j.id)}
                 className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                  actif ? "bg-ink text-white" : "border border-line bg-white text-muted"
+                  actif ? "bg-ink text-ground" : "border border-line bg-surface text-muted"
                 }`}
               >
                 {j.libelle}
                 {j.ordre === today && (
-                  <span className={`ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${actif ? "bg-white" : "bg-accent"}`} />
+                  <span className={`ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${actif ? "bg-surface" : "bg-accent"}`} />
                 )}
               </button>
             );
@@ -194,7 +194,7 @@ export default function Semaine({ goTo }) {
       <Card className="hidden overflow-x-auto md:block">
         <div className="grid min-w-fit" style={{ gridTemplateColumns: cols }}>
           {/* En-tête des jours */}
-          <div className="sticky left-0 z-10 border-b border-line bg-white px-3 py-3 text-xs font-semibold text-muted">
+          <div className="sticky left-0 z-10 border-b border-line bg-surface px-3 py-3 text-xs font-semibold text-muted">
             HEURES
           </div>
           {jours.map((j) => (
@@ -217,7 +217,7 @@ export default function Semaine({ goTo }) {
             const pause = suivante ? toMin(suivante.heure_debut) - toMin(h.heure_fin) : 0;
             return (
               <Fragment key={h.id}>
-                <div className="sticky left-0 z-10 border-b border-gray-100 bg-white px-3 py-2 text-xs tabular-nums text-muted">
+                <div className="sticky left-0 z-10 border-b border-gray-100 bg-surface px-3 py-2 text-xs tabular-nums text-muted">
                   <div className="font-semibold text-ink">{h.code}</div>
                   {h.heure_debut}
                   <br />

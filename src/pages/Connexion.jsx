@@ -4,6 +4,7 @@ import { COMPTES_DEMO, useAuth } from "../store/AuthContext.jsx";
 import { Button, ErrorBox, Field } from "../components/ui.jsx";
 import Icon from "../components/Icon.jsx";
 import { LogoIcone } from "../components/Logo.jsx";
+import { BoutonTheme } from "../components/ChoixTheme.jsx";
 
 export default function Connexion() {
   const { connecter } = useAuth();
@@ -27,7 +28,8 @@ export default function Connexion() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-blue-50 px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center bg-blue-50 px-4 py-10">
+      <BoutonTheme className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] text-muted hover:bg-surface hover:text-ink" />
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -36,13 +38,13 @@ export default function Connexion() {
       >
         <div className="mb-8 text-center">
           <LogoIcone size={64} className="mx-auto mb-4 drop-shadow-lg" />
-          <div className="font-display text-3xl font-bold text-black">
-            MON EDT<span className="text-black">.</span>
+          <div className="font-display text-3xl font-bold text-ink">
+            MON EDT<span className="text-ink">.</span>
           </div>
           <p className="mt-2 text-sm text-gray-400">Emploi du temps, élèves et notes</p>
         </div>
 
-        <form onSubmit={valider} className="space-y-4 rounded-2xl bg-white p-6 shadow-2xl sm:p-7" noValidate>
+        <form onSubmit={valider} className="space-y-4 rounded-2xl bg-surface p-6 shadow-2xl sm:p-7" noValidate>
           <h1 className="font-display text-xl font-bold">Connexion</h1>
 
           <Field label="Identifiant" htmlFor="c-id">
@@ -95,7 +97,7 @@ export default function Connexion() {
           </Button>
         </form>
 
-        {/* <div className="mt-5 rounded-2xl border border-white/10 bg-white p-4 text-sm text-gray-300">
+        {/* <div className="mt-5 rounded-2xl border border-white/10 bg-surface p-4 text-sm text-gray-300">
           <div className="mb-2 text-[11px] font-semibold tracking-wider text-gray-500">ACCÈS DE DÉMONSTRATION</div>
           <ul className="space-y-1.5">
             {COMPTES_DEMO.map((c) => (
@@ -106,7 +108,7 @@ export default function Connexion() {
                   className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-white/10"
                 >
                   <span>
-                    <span className="font-semibold text-black">{c.identifiant}</span>
+                    <span className="font-semibold text-ink">{c.identifiant}</span>
                     <span className="text-gray-500"> / </span>
                     <span className="font-mono">{c.motDePasse}</span>
                   </span>

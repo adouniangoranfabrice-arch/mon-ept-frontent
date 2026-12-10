@@ -50,7 +50,7 @@ function ClasseForm({ initial, onCancel, onSaved, prochaineCouleur }) {
               aria-pressed={form.couleur === c}
               onClick={() => setForm((f) => ({ ...f, couleur: c }))}
               className="h-9 w-9 rounded-full ring-offset-2 transition"
-              style={{ background: c, boxShadow: form.couleur === c ? `0 0 0 2px white, 0 0 0 4px ${c}` : "none" }}
+              style={{ background: c, boxShadow: form.couleur === c ? `0 0 0 2px var(--color-surface), 0 0 0 4px ${c}` : "none" }}
             />
           ))}
           <label className="ml-1 inline-flex items-center gap-2 text-sm text-muted">
@@ -106,7 +106,7 @@ export default function Classes({ goTo }) {
         <motion.div layout className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <AnimatePresence>
             {classes.map((c) => (
-              <motion.div key={c.id} layout {...listItem} className="rounded-2xl border border-line bg-white p-4 sm:p-5">
+              <motion.div key={c.id} layout {...listItem} className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-3">
                     <span

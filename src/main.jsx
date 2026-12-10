@@ -7,6 +7,7 @@ import { StoreProvider } from "./store/StoreContext.jsx";
 import { ToastProvider } from "./components/Toast.jsx";
 import InstallerApp from "./components/InstallerApp.jsx";
 import "./index.css";
+import "./store/theme.js"; // applique le thème clair / sombre dès le démarrage
 
 /** Page de connexion tant que personne n'est connecté ; les données ne sont chargées qu'après. */
 function Porte() {

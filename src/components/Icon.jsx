@@ -24,6 +24,8 @@ const PATHS = {
   check: "M5 12l5 5L20 7",
   refresh: "M4 4v6h6M20 20v-6h-6M5 15a7 7 0 0012 3l3-4M19 9A7 7 0 007 6L4 10",
   menu: "M4 6h16M4 12h16M4 18h16",
+  moon: "M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",
+  monitor: "M3 4h18v12H3zM8 20h8M12 16v4",
   "chevron-left": "M15 18l-6-6 6-6",
   "chevron-right": "M9 18l6-6-6-6",
   alert: "M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z",

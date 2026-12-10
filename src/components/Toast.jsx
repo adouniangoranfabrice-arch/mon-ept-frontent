@@ -27,7 +27,7 @@ export function ToastProvider({ children }) {
               exit={{ opacity: 0, x: 40 }}
               transition={{ type: "spring", stiffness: 400, damping: 30 }}
               className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium shadow-lg ${
-                t.type === "error" ? "bg-red-600 text-white" : "bg-ink text-white"
+                t.type === "error" ? "bg-danger text-white" : "bg-ink text-ground"
               }`}
             >
               <Icon name={t.type === "error" ? "alert" : "check"} size={16} />

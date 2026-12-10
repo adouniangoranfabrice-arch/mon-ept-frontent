@@ -122,7 +122,7 @@ function ImportEleves({ classes, classeParDefaut, onCancel, onDone }) {
           onClick={() => fileRef.current?.click()}
           className="flex items-center gap-3 rounded-xl border-2 border-dashed border-line bg-ground/50 px-4 py-4 text-left transition hover:border-accent hover:bg-accent/5"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-accent shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-accent shadow-sm">
             <Icon name="file" size={20} />
           </span>
           <span className="min-w-0">
@@ -255,7 +255,7 @@ function SaisieMatricules({ eleves, onCancel, onSaved }) {
                 onChange={(ev) => setValeurs((v) => ({ ...v, [e.id]: ev.target.value }))}
                 onKeyDown={suivant(i)}
                 placeholder="—"
-                className={`h-10 w-32 shrink-0 rounded-lg border bg-white px-2 font-mono text-sm uppercase outline-none transition focus:ring-4 ${
+                className={`h-10 w-32 shrink-0 rounded-lg border bg-surface px-2 font-mono text-sm uppercase outline-none transition focus:ring-4 ${
                   err ? "border-red-400 focus:ring-red-100" : "border-line focus:border-accent focus:ring-accent/15"
                 }`}
               />
@@ -379,7 +379,7 @@ export default function Eleves({ goTo }) {
                 <button
                   type="button"
                   onClick={() => setState({ mode: "matricules", item: c })}
-                  className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-white hover:text-ink"
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-surface hover:text-ink"
                   title="Saisir les matricules de la classe"
                 >
                   <Icon name="edit" size={15} />
@@ -388,7 +388,7 @@ export default function Eleves({ goTo }) {
                 <button
                   type="button"
                   onClick={() => setState({ mode: "import", item: { classe_id: c.id } })}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-white hover:text-ink"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-surface hover:text-ink"
                 >
                   <Icon name="upload" size={15} />
                   <span className="hidden sm:inline">Importer</span>

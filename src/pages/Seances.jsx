@@ -74,7 +74,7 @@ export default function Seances() {
           <ul className="space-y-3 md:hidden">
             <AnimatePresence initial={false}>
               {rows.map((s) => (
-                <motion.li key={s.id} layout {...listItem} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
+                <motion.li key={s.id} layout {...listItem} className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4">
                   <span className="mt-1.5 h-3 w-3 shrink-0 rounded" style={{ background: C[s.classe_id].couleur }} />
                   <button type="button" onClick={() => openView(s)} className="min-w-0 flex-1 text-left">
                     <div className="font-semibold">{C[s.classe_id].nom}</div>

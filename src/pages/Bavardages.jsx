@@ -88,7 +88,7 @@ function Pointage({ classe, eleves, dateInitiale, joursRecents, ordresCours, coc
                 type="button"
                 onClick={() => choisirDate(d)}
                 className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize transition ${
-                  d === date ? "border-ink bg-ink text-white" : "border-line bg-white text-muted hover:text-ink"
+                  d === date ? "border-ink bg-ink text-ground" : "border-line bg-surface text-muted hover:text-ink"
                 }`}
               >
                 {d === aujourdhui() ? "Aujourd'hui" : `${fmtJour(d)} ${fmtJourMois(d)}`}
@@ -113,7 +113,7 @@ function Pointage({ classe, eleves, dateInitiale, joursRecents, ordresCours, coc
           <input
             id="b-recherche"
             type="search"
-            className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-base outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15 sm:text-[15px]"
+            className="h-11 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-base outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15 sm:text-[15px]"
             placeholder="Rechercher un élève…"
             autoComplete="off"
             value={recherche}
@@ -345,7 +345,7 @@ const LigneEleve = memo(function LigneEleve({ eleve: e, num, total, t1, t2, t3, 
                 >
                   <span
                     className={`inline-flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors ${
-                      oui ? "border-amber-600 bg-amber-500 text-white" : "border-gray-200 bg-white"
+                      oui ? "border-amber-600 bg-amber-500 text-white" : "border-gray-200 bg-surface"
                     }`}
                   >
                     {oui && <Icon name="check" size={14} strokeWidth={3} />}
@@ -515,8 +515,8 @@ export default function Bavardages({ goTo }) {
 
   const totalClasse = stats.parTrimestre[trimestre ?? 0];
 
-  const th = "sticky top-0 bg-white px-2 py-2 text-xs font-semibold text-muted";
-  const colNom = "sticky left-0 z-10 bg-white";
+  const th = "sticky top-0 bg-surface px-2 py-2 text-xs font-semibold text-muted";
+  const colNom = "sticky left-0 z-10 bg-surface";
   const nbColonnes = 2 + (trimestre ? colonnes.length : 3);
 
   return (
@@ -553,7 +553,7 @@ export default function Bavardages({ goTo }) {
             <option key={c.id} value={c.id}>{c.nom}</option>
           ))}
         </select>
-        <div role="tablist" aria-label="Période" className="grid grid-cols-4 gap-1 rounded-xl bg-white p-1 ring-1 ring-line sm:inline-grid">
+        <div role="tablist" aria-label="Période" className="grid grid-cols-4 gap-1 rounded-xl bg-surface p-1 ring-1 ring-line sm:inline-grid">
           {ONGLETS.map((o) => (
             <button
               key={o.id}
@@ -561,7 +561,7 @@ export default function Bavardages({ goTo }) {
               role="tab"
               aria-selected={onglet === o.id}
               onClick={() => setOnglet(o.id)}
-              className={`relative rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${onglet === o.id ? "text-white" : "text-muted hover:text-ink"}`}
+              className={`relative rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${onglet === o.id ? "text-ground" : "text-muted hover:text-ink"}`}
             >
               {onglet === o.id && <motion.span layoutId="onglet-bavardages" className="absolute inset-0 rounded-lg bg-ink" transition={{ type: "spring", stiffness: 450, damping: 35 }} />}
               <span className="relative">
