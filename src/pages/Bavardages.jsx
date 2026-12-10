@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { useStore } from "../store/StoreContext.jsx";
@@ -318,6 +318,49 @@ function FeuilleBavardages({ options, classe, trimestre, eleves, colonnes, aBava
   );
 }
 
+/* ---------- Ligne d'un élève dans la grille ----------
+   Mémorisée : un clic ne redessine que les lignes dont les props changent.
+   Les props sont des valeurs simples (nombres, chaînes) ou des références stables. */
+const LigneEleve = memo(function LigneEleve({ eleve: e, num, total, t1, t2, t3, colonnes, libelles, pointes, enCours, colNom, onBasculer }) {
+  const pointees = useMemo(() => new Set(pointes ? pointes.split(",") : []), [pointes]);
+  return (
+    <tr className="group">
+      <td className={`${colNom} border-b border-gray-100 px-3 py-2 group-hover:bg-ground`}>
+        <span className="mr-2 inline-block w-5 text-right text-xs tabular-nums text-muted">{num}</span>
+        {e.nom_prenoms}
+      </td>
+      <td className={`border-b border-gray-100 bg-ground/60 px-3 py-2 text-center tabular-nums ${tonTotal(total)}`}>{total}</td>
+      {colonnes
+        ? colonnes.map((d) => {
+            const oui = pointees.has(d);
+            return (
+              <td key={d} className="border-b border-gray-100 p-0 text-center group-hover:bg-ground/60">
+                <button
+                  type="button"
+                  aria-pressed={oui}
+                  aria-label={`${e.nom_prenoms} a bavardé le ${libelles.get(d).longue}`}
+                  disabled={enCours.includes(d)}
+                  onClick={() => onBasculer(e.id, d)}
+                  className="flex h-10 w-full min-w-11 items-center justify-center transition hover:bg-amber-50 disabled:opacity-50"
+                >
+                  <span
+                    className={`inline-flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors ${
+                      oui ? "border-amber-600 bg-amber-500 text-white" : "border-gray-200 bg-white"
+                    }`}
+                  >
+                    {oui && <Icon name="check" size={14} strokeWidth={3} />}
+                  </span>
+                </button>
+              </td>
+            );
+          })
+        : [t1, t2, t3].map((n, t) => (
+            <td key={t} className={`border-b border-gray-100 px-3 py-2 text-center tabular-nums group-hover:bg-ground/60 ${tonTotal(n)}`}>{n}</td>
+          ))}
+    </tr>
+  );
+});
+
 /* ---------- Page ---------- */
 export default function Bavardages({ goTo }) {
   const { data, enregistrerBavardages } = useStore();
@@ -358,18 +401,55 @@ export default function Bavardages({ goTo }) {
   const aBavarde = useMemo(() => new Set(bavardagesClasse.map((b) => `${b.eleve_id}|${b.date}`)), [bavardagesClasse]);
   const cochesDe = (date) => new Set(bavardagesClasse.filter((b) => b.date === date).map((b) => b.eleve_id));
 
-  const jour = aujourdhui();
-  /** Colonnes d'un trimestre : tous ses jours de cours (passés et à venir) + jours déjà pointés (même hors emploi du temps) */
-  const colonnesDe = (t) => {
-    const [debut, fin] = PERIODES[t];
-    const cours = joursDeCours(ordresCours, debut ?? RENTREE, fin);
-    const pointes = bavardagesClasse.filter((b) => trimestreDe(b.date) === t).map((b) => b.date);
-    return [...new Set([...cours, ...pointes])].sort();
-  };
-  const totalDe = (eleveId, t) => bavardagesClasse.filter((b) => b.eleve_id === eleveId && (!t || trimestreDe(b.date) === t)).length;
+  /** Tous les comptages en un seul passage sur les bavardages de la classe */
+  const stats = useMemo(() => {
+    const parEleve = new Map(); // eleve_id → [année, T1, T2, T3]
+    const datesEleve = new Map(); // eleve_id → dates pointées
+    const parDate = new Map(); // date → nombre d'élèves pointés
+    const parTrimestre = [0, 0, 0, 0]; // [année, T1, T2, T3]
+    for (const b of bavardagesClasse) {
+      const t = trimestreDe(b.date);
+      let c = parEleve.get(b.eleve_id);
+      if (!c) parEleve.set(b.eleve_id, (c = [0, 0, 0, 0]));
+      c[0]++;
+      parTrimestre[0]++;
+      if (t) {
+        c[t]++;
+        parTrimestre[t]++;
+      }
+      (datesEleve.get(b.eleve_id) ?? datesEleve.set(b.eleve_id, []).get(b.eleve_id)).push(b.date);
+      parDate.set(b.date, (parDate.get(b.date) ?? 0) + 1);
+    }
+    // Chaîne par élève : une prop simple pour la ligne mémorisée
+    const pointesEleve = new Map([...datesEleve].map(([id, dates]) => [id, dates.join(",")]));
+    return { parEleve, pointesEleve, parDate, parTrimestre };
+  }, [bavardagesClasse]);
+  const totalDe = (eleveId, t) => stats.parEleve.get(eleveId)?.[t ?? 0] ?? 0;
 
+  const jour = aujourdhui();
   const trimestre = onglet === "annee" ? null : Number(onglet);
-  const colonnes = trimestre ? colonnesDe(trimestre) : [];
+  /** Colonnes du trimestre : tous ses jours de cours (passés et à venir) + jours déjà pointés (même hors emploi du temps).
+   *  Passées par une clé texte : le tableau garde la même référence tant que les jours ne changent pas. */
+  const colonnesCle = useMemo(() => {
+    if (!trimestre) return "";
+    const [debut, fin] = PERIODES[trimestre];
+    const cours = joursDeCours(ordresCours, debut ?? RENTREE, fin);
+    const pointes = [...stats.parDate.keys()].filter((d) => trimestreDe(d) === trimestre);
+    return [...new Set([...cours, ...pointes])].sort().join(",");
+  }, [trimestre, ordresCours, stats]);
+  const colonnes = useMemo(() => (colonnesCle ? colonnesCle.split(",") : []), [colonnesCle]);
+  // Libellés des dates : mis en forme une fois par colonne, pas une fois par case
+  const libelles = useMemo(
+    () => new Map(colonnes.map((d) => [d, { jour: fmtJour(d), jourMois: fmtJourMois(d), longue: fmtDateLongue(d) }])),
+    [colonnes]
+  );
+
+  // Recherche différée : la saisie reste fluide, la grille suit juste après
+  const rechercheDifferee = useDeferredValue(recherche);
+  const lignes = useMemo(() => {
+    const q = cleNom(rechercheDifferee);
+    return eleves.map((e, i) => ({ eleve: e, num: i + 1 })).filter((l) => !q || cleNom(l.eleve.nom_prenoms).includes(q));
+  }, [eleves, rechercheDifferee]);
 
   // Derniers jours de cours (pour le choix rapide de la date) et date proposée à l'ouverture du pointage
   const joursRecents = useMemo(
@@ -418,6 +498,11 @@ export default function Bavardages({ goTo }) {
     });
     if (!r.ok) toast(r.error, "error");
   };
+  // Fonction stable pour les lignes mémorisées, qui appelle toujours la dernière version de basculer
+  const basculerRef = useRef(basculer);
+  basculerRef.current = basculer;
+  const onBasculer = useCallback((eleveId, date) => basculerRef.current(eleveId, date), []);
+  const enCoursCle = [...enCours].join(",");
 
   if (classes.length === 0) {
     return (
@@ -428,12 +513,7 @@ export default function Bavardages({ goTo }) {
     );
   }
 
-  // Lignes : élèves avec leur total ; la recherche masque des lignes sans changer les numéros
-  const q = cleNom(recherche);
-  const lignes = eleves
-    .map((e, i) => ({ eleve: e, num: i + 1, total: totalDe(e.id, trimestre), parTrimestre: [1, 2, 3].map((t) => totalDe(e.id, t)) }))
-    .filter((l) => !q || cleNom(l.eleve.nom_prenoms).includes(q));
-  const totalClasse = bavardagesClasse.filter((b) => !trimestre || trimestreDe(b.date) === trimestre).length;
+  const totalClasse = stats.parTrimestre[trimestre ?? 0];
 
   const th = "sticky top-0 bg-white px-2 py-2 text-xs font-semibold text-muted";
   const colNom = "sticky left-0 z-10 bg-white";
@@ -557,11 +637,11 @@ export default function Bavardages({ goTo }) {
                           <button
                             type="button"
                             onClick={() => setPointage(d)}
-                            title={`Pointer le cours du ${fmtDateLongue(d)}`}
+                            title={`Pointer le cours du ${libelles.get(d).longue}`}
                             className="flex w-full flex-col items-center px-1.5 py-2 leading-tight hover:text-accent"
                           >
-                            <span className="text-[11px] font-medium capitalize">{fmtJour(d)}</span>
-                            <span className={`tabular-nums ${d === jour ? "text-accent" : "text-ink"}`}>{fmtJourMois(d)}</span>
+                            <span className="text-[11px] font-medium capitalize">{libelles.get(d).jour}</span>
+                            <span className={`tabular-nums ${d === jour ? "text-accent" : "text-ink"}`}>{libelles.get(d).jourMois}</span>
                           </button>
                         </th>
                       ))
@@ -578,42 +658,26 @@ export default function Bavardages({ goTo }) {
                     </td>
                   </tr>
                 )}
-                {lignes.map(({ eleve: e, num, total, parTrimestre }) => (
-                  <tr key={e.id} className="group">
-                    <td className={`${colNom} border-b border-gray-100 px-3 py-2 group-hover:bg-ground`}>
-                      <span className="mr-2 inline-block w-5 text-right text-xs tabular-nums text-muted">{num}</span>
-                      {e.nom_prenoms}
-                    </td>
-                    <td className={`border-b border-gray-100 bg-ground/60 px-3 py-2 text-center tabular-nums ${tonTotal(total)}`}>{total}</td>
-                    {trimestre
-                      ? colonnes.map((d) => {
-                          const oui = aBavarde.has(`${e.id}|${d}`);
-                          return (
-                            <td key={d} className="border-b border-gray-100 p-0 text-center group-hover:bg-ground/60">
-                              <button
-                                type="button"
-                                aria-pressed={oui}
-                                aria-label={`${e.nom_prenoms} a bavardé le ${fmtDateLongue(d)}`}
-                                disabled={enCours.has(d)}
-                                onClick={() => basculer(e.id, d)}
-                                className="flex h-10 w-full min-w-11 items-center justify-center transition hover:bg-amber-50 disabled:opacity-50"
-                              >
-                                <span
-                                  className={`inline-flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors ${
-                                    oui ? "border-amber-600 bg-amber-500 text-white" : "border-gray-200 bg-white"
-                                  }`}
-                                >
-                                  {oui && <Icon name="check" size={14} strokeWidth={3} />}
-                                </span>
-                              </button>
-                            </td>
-                          );
-                        })
-                      : parTrimestre.map((n, t) => (
-                          <td key={t} className={`border-b border-gray-100 px-3 py-2 text-center tabular-nums group-hover:bg-ground/60 ${tonTotal(n)}`}>{n}</td>
-                        ))}
-                  </tr>
-                ))}
+                {lignes.map(({ eleve: e, num }) => {
+                  const c = stats.parEleve.get(e.id);
+                  return (
+                    <LigneEleve
+                      key={e.id}
+                      eleve={e}
+                      num={num}
+                      total={c?.[trimestre ?? 0] ?? 0}
+                      t1={c?.[1] ?? 0}
+                      t2={c?.[2] ?? 0}
+                      t3={c?.[3] ?? 0}
+                      colonnes={trimestre ? colonnes : null}
+                      libelles={libelles}
+                      pointes={stats.pointesEleve.get(e.id) ?? ""}
+                      enCours={enCoursCle}
+                      colNom={colNom}
+                      onBasculer={onBasculer}
+                    />
+                  );
+                })}
               </tbody>
               <tfoot>
                 <tr className="font-semibold">
@@ -622,12 +686,12 @@ export default function Bavardages({ goTo }) {
                   {trimestre
                     ? colonnes.map((d) => (
                         <td key={d} className="px-2 py-2.5 text-center text-sm tabular-nums text-muted">
-                          {bavardagesClasse.filter((b) => b.date === d).length || ""}
+                          {stats.parDate.get(d) || ""}
                         </td>
                       ))
                     : [1, 2, 3].map((t) => (
                         <td key={t} className="px-3 py-2.5 text-center text-sm tabular-nums text-muted">
-                          {bavardagesClasse.filter((b) => trimestreDe(b.date) === t).length}
+                          {stats.parTrimestre[t]}
                         </td>
                       ))}
                 </tr>
