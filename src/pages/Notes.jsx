@@ -552,10 +552,8 @@ export default function Notes({ goTo }) {
   const nbColonnes = 3 + (trimestre ? evaluations.length : 3);
   // Mobile : position ramenée dans la liste (après une recherche ou un changement de classe)
   const positionFiche = Math.max(0, Math.min(position, lignesAffichees.length - 1));
-  const allerA = (p) => {
-    setPosition(p);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  // La page ne défile pas : les boutons restent sous le doigt d'un élève à l'autre
+  const allerA = (p) => setPosition(p);
 
   const ouvrirSaisie = (evaluation, focus = null) => setState({ mode: "saisie", item: evaluation, focus });
   const notesDe = (evaluation) => Object.fromEntries(eleves.map((e) => [e.id, noteDe(evaluation.id, e.id)]));
